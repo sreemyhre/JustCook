@@ -19,7 +19,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/JustCook/backend/RecipeVault.API/bin/Debug/net8.0/RecipeVault.API.dll",
+            "program": "${workspaceFolder}/JustCook/backend/RecipeVault.API/bin/Debug/net10.0/RecipeVault.API.dll",
             "args": [],
             "cwd": "${workspaceFolder}/JustCook/backend/RecipeVault.API",
             "stopAtEntry": false,
