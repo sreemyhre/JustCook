@@ -111,7 +111,10 @@ export class TagListComponent implements OnInit {
 
   addTag(): void {
     const name = this.newTagName().trim();
-    if (!name) return;
+    if (!name) {
+      this.addTagError.set('Enter a tag name first');
+      return;
+    }
     if (this.isDuplicateName(name)) {
       this.addTagError.set(`"${name}" already exists`);
       return;
