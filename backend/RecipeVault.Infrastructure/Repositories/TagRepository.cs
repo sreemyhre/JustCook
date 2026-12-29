@@ -27,11 +27,21 @@ public class TagRepository : ITagRepository
     public async Task<IEnumerable<Recipe>> GetRecipesByTagIdAsync(int tagId, int userId)
     {
         return await _context.RecipeTags
-            .Where(rt => rt.TagId == tagId && rt.Tag.UserId == userId)
+            .Where(rt => rt.TagId == tagId && rt.Tag.UserId == userId && rt.Recipe.UserId == userId)
             .Include(rt => rt.Recipe)
                 .ThenInclude(r => r.Ingredients)
             .Select(rt => rt.Recipe)
             .ToListAsync();
+    }
+
+    public async Task<bool> AllOwnedByUserAsync(IEnumerable<int> ids, int userId)
+    {
+        var distinctIds = ids.Distinct().ToList();
+        if (distinctIds.Count == 0) return true;
+
+        var ownedCount = await _context.Tags
+            .CountAsync(x => distinctIds.Contains(x.Id) && x.UserId == userId);
+        return ownedCount == distinctIds.Count;
     }
 
     public async Task<Tag> AddAsync(Tag tag)

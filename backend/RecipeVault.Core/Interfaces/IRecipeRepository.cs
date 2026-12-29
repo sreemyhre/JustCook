@@ -10,5 +10,6 @@ public interface IRecipeRepository
     Task UpdateAsync(Recipe recipe);
     Task<bool> DeleteAsync(int id);
     Task<IEnumerable<Recipe>> GetLeastRecentlyCookedAsync(int userId, int count);
+    Task<bool> AllOwnedByUserAsync(IEnumerable<int> ids, int userId);
     Task SetTagsAsync(int recipeId, List<int> tagIds);
 }

@@ -1,6 +1,7 @@
 using AutoMapper;
 using Moq;
 using RecipeVault.Application.DTOs;
+using RecipeVault.Application.Exceptions;
 using RecipeVault.Application.Services;
 using RecipeVault.Core.Entities;
 using RecipeVault.Core.Interfaces;
@@ -11,14 +12,17 @@ namespace RecipeVault.Tests;
 public class RecipeServiceTests
 {
     private readonly Mock<IRecipeRepository> _mockRepo;
+    private readonly Mock<ITagRepository> _mockTagRepo;
     private readonly Mock<IMapper> _mockMapper;
     private readonly RecipeService _service;
 
     public RecipeServiceTests()
     {
         _mockRepo = new Mock<IRecipeRepository>();
+        _mockTagRepo = new Mock<ITagRepository>();
+        _mockTagRepo.Setup(r => r.AllOwnedByUserAsync(It.IsAny<IEnumerable<int>>(), It.IsAny<int>())).ReturnsAsync(true);
         _mockMapper = new Mock<IMapper>();
-        _service = new RecipeService(_mockRepo.Object, _mockMapper.Object);
+        _service = new RecipeService(_mockRepo.Object, _mockTagRepo.Object, _mockMapper.Object);
     }
 
     [Fact]
@@ -241,5 +245,48 @@ public class RecipeServiceTests
 
         Assert.Empty(recipe.Ingredients);
         _mockRepo.Verify(r => r.UpdateAsync(recipe), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateRecipeAsync_WithUnownedTag_ShouldThrowAndNotSave()
+    {
+        SetupUnownedTag(50);
+
+        await Assert.ThrowsAsync<InvalidReferenceException>(
+            () => _service.CreateRecipeAsync(new CreateRecipeDto { UserId = 1, TagIds = { 50 } }));
+
+        _mockRepo.Verify(r => r.AddAsync(It.IsAny<Recipe>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateRecipeAsync_WithUnownedTag_ShouldThrowAndNotSave()
+    {
+        SetupUnownedTag(50);
+        _mockRepo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new Recipe { Id = 1, UserId = 1 });
+
+        await Assert.ThrowsAsync<InvalidReferenceException>(
+            () => _service.UpdateRecipeAsync(1, 1, new UpdateRecipeDto { TagIds = { 50 } }));
+
+        _mockRepo.Verify(r => r.UpdateAsync(It.IsAny<Recipe>()), Times.Never);
+        _mockRepo.Verify(r => r.SetTagsAsync(It.IsAny<int>(), It.IsAny<List<int>>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateRecipeAsync_WithUnownedTagAlreadyOnRecipe_ShouldSave()
+    {
+        SetupUnownedTag(50);
+        var recipe = new Recipe { Id = 1, UserId = 1, RecipeTags = { new RecipeTag { RecipeId = 1, TagId = 50 } } };
+        _mockRepo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(recipe);
+
+        await _service.UpdateRecipeAsync(1, 1, new UpdateRecipeDto { TagIds = { 50 } });
+
+        _mockRepo.Verify(r => r.UpdateAsync(recipe), Times.Once);
+    }
+
+    private void SetupUnownedTag(int tagId)
+    {
+        _mockTagRepo
+            .Setup(r => r.AllOwnedByUserAsync(It.Is<IEnumerable<int>>(ids => ids.Contains(tagId)), 1))
+            .ReturnsAsync(false);
     }
 }

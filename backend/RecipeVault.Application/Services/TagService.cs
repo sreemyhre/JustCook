@@ -9,11 +9,13 @@ namespace RecipeVault.Application.Services;
 public class TagService : ITagService
 {
     private readonly ITagRepository _tagRepository;
+    private readonly IRecipeRepository _recipeRepository;
     private readonly IMapper _mapper;
 
-    public TagService(ITagRepository tagRepository, IMapper mapper)
+    public TagService(ITagRepository tagRepository, IRecipeRepository recipeRepository, IMapper mapper)
     {
         _tagRepository = tagRepository;
+        _recipeRepository = recipeRepository;
         _mapper = mapper;
     }
 
@@ -52,13 +54,15 @@ public class TagService : ITagService
         return await _tagRepository.DeleteAsync(id, userId);
     }
 
-    public async Task<bool> AddTagToRecipeAsync(int recipeId, int tagId)
+    public async Task<bool?> AddTagToRecipeAsync(int recipeId, int tagId, int userId)
     {
+        if (!await OwnsTagAndRecipeAsync(recipeId, tagId, userId)) return null;
         return await _tagRepository.AddTagToRecipeAsync(recipeId, tagId);
     }
 
-    public async Task<bool> RemoveTagFromRecipeAsync(int recipeId, int tagId)
+    public async Task<bool> RemoveTagFromRecipeAsync(int recipeId, int tagId, int userId)
     {
+        if (!await OwnsTagAndRecipeAsync(recipeId, tagId, userId)) return false;
         return await _tagRepository.RemoveTagFromRecipeAsync(recipeId, tagId);
     }
 
@@ -66,5 +70,11 @@ public class TagService : ITagService
     {
         var recipes = await _tagRepository.GetRecipesByTagIdAsync(tagId, userId);
         return _mapper.Map<IEnumerable<RecipeDto>>(recipes);
+    }
+
+    private async Task<bool> OwnsTagAndRecipeAsync(int recipeId, int tagId, int userId)
+    {
+        return await _tagRepository.GetByIdAsync(tagId, userId) != null
+            && await _recipeRepository.AllOwnedByUserAsync([recipeId], userId);
     }
 }

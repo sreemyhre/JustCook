@@ -66,15 +66,16 @@ public class TagsController : ControllerBase
     [HttpPost("{id}/recipes/{recipeId}")]
     public async Task<IActionResult> AddTagToRecipe(int id, int recipeId)
     {
-        var result = await _tagService.AddTagToRecipeAsync(recipeId, id);
-        if (!result) return Conflict("Tag is already assigned to this recipe.");
+        var result = await _tagService.AddTagToRecipeAsync(recipeId, id, GetUserId());
+        if (result == null) return NotFound();
+        if (result == false) return Conflict("Tag is already assigned to this recipe.");
         return NoContent();
     }
 
     [HttpDelete("{id}/recipes/{recipeId}")]
     public async Task<IActionResult> RemoveTagFromRecipe(int id, int recipeId)
     {
-        var result = await _tagService.RemoveTagFromRecipeAsync(recipeId, id);
+        var result = await _tagService.RemoveTagFromRecipeAsync(recipeId, id, GetUserId());
         if (!result) return NotFound();
         return NoContent();
     }

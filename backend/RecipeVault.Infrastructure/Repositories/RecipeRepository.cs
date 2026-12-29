@@ -66,6 +66,16 @@ public class RecipeRepository : IRecipeRepository
             .ToListAsync();
     }
 
+    public async Task<bool> AllOwnedByUserAsync(IEnumerable<int> ids, int userId)
+    {
+        var distinctIds = ids.Distinct().ToList();
+        if (distinctIds.Count == 0) return true;
+
+        var ownedCount = await _context.Recipes
+            .CountAsync(x => distinctIds.Contains(x.Id) && x.UserId == userId);
+        return ownedCount == distinctIds.Count;
+    }
+
     public async Task SetTagsAsync(int recipeId, List<int> tagIds)
     {
         var existing = _context.RecipeTags.Where(rt => rt.RecipeId == recipeId);

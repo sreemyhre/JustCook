@@ -126,7 +126,7 @@ public class TagsControllerTests
     [Fact]
     public async Task AddTagToRecipe_WhenSuccess_ShouldReturnNoContent()
     {
-        _mockService.Setup(s => s.AddTagToRecipeAsync(1, 2)).ReturnsAsync(true);
+        _mockService.Setup(s => s.AddTagToRecipeAsync(1, 2, 1)).ReturnsAsync(true);
 
         var result = await _controller.AddTagToRecipe(2, 1);
 
@@ -136,7 +136,7 @@ public class TagsControllerTests
     [Fact]
     public async Task AddTagToRecipe_WhenAlreadyAssigned_ShouldReturnConflict()
     {
-        _mockService.Setup(s => s.AddTagToRecipeAsync(1, 2)).ReturnsAsync(false);
+        _mockService.Setup(s => s.AddTagToRecipeAsync(1, 2, 1)).ReturnsAsync(false);
 
         var result = await _controller.AddTagToRecipe(2, 1);
 
@@ -146,7 +146,7 @@ public class TagsControllerTests
     [Fact]
     public async Task RemoveTagFromRecipe_WhenSuccess_ShouldReturnNoContent()
     {
-        _mockService.Setup(s => s.RemoveTagFromRecipeAsync(1, 2)).ReturnsAsync(true);
+        _mockService.Setup(s => s.RemoveTagFromRecipeAsync(1, 2, 1)).ReturnsAsync(true);
 
         var result = await _controller.RemoveTagFromRecipe(2, 1);
 
@@ -156,7 +156,7 @@ public class TagsControllerTests
     [Fact]
     public async Task RemoveTagFromRecipe_WhenNotFound_ShouldReturnNotFound()
     {
-        _mockService.Setup(s => s.RemoveTagFromRecipeAsync(1, 2)).ReturnsAsync(false);
+        _mockService.Setup(s => s.RemoveTagFromRecipeAsync(1, 2, 1)).ReturnsAsync(false);
 
         var result = await _controller.RemoveTagFromRecipe(2, 1);
 
@@ -173,5 +173,15 @@ public class TagsControllerTests
 
         var okResult = Assert.IsType<OkObjectResult>(result.Result);
         Assert.Equal(recipes, okResult.Value);
+    }
+
+    [Fact]
+    public async Task AddTagToRecipe_WhenNotOwned_ShouldReturnNotFound()
+    {
+        _mockService.Setup(s => s.AddTagToRecipeAsync(1, 2, 1)).ReturnsAsync((bool?)null);
+
+        var result = await _controller.AddTagToRecipe(2, 1);
+
+        Assert.IsType<NotFoundResult>(result);
     }
 }

@@ -1,5 +1,6 @@
 using AutoMapper;
 using RecipeVault.Application.DTOs;
+using RecipeVault.Application.Exceptions;
 using RecipeVault.Application.Interfaces;
 using RecipeVault.Core.Entities;
 using RecipeVault.Core.Enums;
@@ -22,16 +23,18 @@ public class MealPlanService : IMealPlanService
 
     public async Task<MealPlanDto> CreateMealPlanAsync(CreateMealPlanDto dto)
     {
+        await EnsureRecipesOwnedAsync(dto.Items.Select(i => i.RecipeId), dto.UserId);
+
         var mealPlan = _mapper.Map<MealPlan>(dto);
         var created = await _mealPlanRepository.AddAsync(mealPlan);
         var result = await _mealPlanRepository.GetByIdAsync(created.Id);
         return _mapper.Map<MealPlanDto>(result!);
     }
 
-    public async Task<MealPlanDto?> GetByIdAsync(int id)
+    public async Task<MealPlanDto?> GetByIdAsync(int id, int userId)
     {
         var mealPlan = await _mealPlanRepository.GetByIdAsync(id);
-        if (mealPlan == null) return null;
+        if (mealPlan == null || mealPlan.UserId != userId) return null;
         return _mapper.Map<MealPlanDto>(mealPlan);
     }
 
@@ -41,24 +44,29 @@ public class MealPlanService : IMealPlanService
         return _mapper.Map<IEnumerable<MealPlanDto>>(plans);
     }
 
-    public async Task<MealPlanDto?> UpdateMealPlanAsync(int id, CreateMealPlanDto dto)
+    public async Task<MealPlanDto?> UpdateMealPlanAsync(int id, int userId, CreateMealPlanDto dto)
     {
         var mealPlan = await _mealPlanRepository.GetByIdAsync(id);
-        if (mealPlan == null) return null;
+        if (mealPlan == null || mealPlan.UserId != userId) return null;
 
         var oldRecipeIds = mealPlan.Items.Select(i => i.RecipeId).ToHashSet();
         var newItemMap = dto.Items.ToDictionary(i => i.RecipeId, i => i.DayOfWeek);
         var newRecipeIds = newItemMap.Keys.ToHashSet();
+        var addedRecipeIds = newRecipeIds.Except(oldRecipeIds).ToList();
+
+        // Check before changing anything. Only added recipes are checked, so a plan
+        // that already holds an unowned recipe can still be edited.
+        await EnsureRecipesOwnedAsync(addedRecipeIds, userId);
 
         foreach (var recipeId in oldRecipeIds.Except(newRecipeIds))
         {
             var recipe = await _recipeRepository.GetByIdAsync(recipeId);
-            if (recipe == null) continue;
+            if (recipe == null || recipe.UserId != userId) continue;
             recipe.LastPlannedDate = null;
             await _recipeRepository.UpdateAsync(recipe);
         }
 
-        foreach (var recipeId in newRecipeIds.Except(oldRecipeIds))
+        foreach (var recipeId in addedRecipeIds)
         {
             var recipe = await _recipeRepository.GetByIdAsync(recipeId);
             if (recipe == null) continue;
@@ -66,6 +74,7 @@ public class MealPlanService : IMealPlanService
             await _recipeRepository.UpdateAsync(recipe);
         }
 
+        dto.UserId = userId; // the mapper copies UserId, so never take it from the request
         mealPlan.WeekStartDate = dto.WeekStartDate;
         mealPlan.Items.Clear();
         _mapper.Map(dto, mealPlan);
@@ -75,8 +84,10 @@ public class MealPlanService : IMealPlanService
         return _mapper.Map<MealPlanDto>(result!);
     }
 
-    public async Task<bool> DeleteMealPlanAsync(int id)
+    public async Task<bool> DeleteMealPlanAsync(int id, int userId)
     {
+        var mealPlan = await _mealPlanRepository.GetByIdAsync(id);
+        if (mealPlan == null || mealPlan.UserId != userId) return false;
         return await _mealPlanRepository.DeleteAsync(id);
     }
 
@@ -193,6 +204,12 @@ public class MealPlanService : IMealPlanService
             WeekStartDate = dto.WeekStartDate,
             Items = items
         };
+    }
+
+    private async Task EnsureRecipesOwnedAsync(IEnumerable<int> recipeIds, int userId)
+    {
+        if (!await _recipeRepository.AllOwnedByUserAsync(recipeIds, userId))
+            throw new InvalidReferenceException("One or more recipes were not found.");
     }
 
     /// <summary>
