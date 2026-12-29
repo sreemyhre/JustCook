@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RecipeVault.Application.DTOs;
+using RecipeVault.Application.Exceptions;
 using RecipeVault.Application.Interfaces;
 
 namespace RecipeVault.API.Controllers;
@@ -28,8 +29,15 @@ public class RecipesController : ControllerBase
     public async Task<ActionResult<RecipeDto>> CreateRecipe(CreateRecipeDto dto)
     {
         dto.UserId = GetUserId();
-        var recipe = await _recipeService.CreateRecipeAsync(dto);
-        return CreatedAtAction(nameof(GetRecipe), new { id = recipe.Id }, recipe);
+        try
+        {
+            var recipe = await _recipeService.CreateRecipeAsync(dto);
+            return CreatedAtAction(nameof(GetRecipe), new { id = recipe.Id }, recipe);
+        }
+        catch (InvalidReferenceException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpGet("{id}")]
@@ -50,9 +58,16 @@ public class RecipesController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<RecipeDto>> UpdateRecipe(int id, UpdateRecipeDto dto)
     {
-        var recipe = await _recipeService.UpdateRecipeAsync(id, GetUserId(), dto);
-        if (recipe == null) return NotFound();
-        return Ok(recipe);
+        try
+        {
+            var recipe = await _recipeService.UpdateRecipeAsync(id, GetUserId(), dto);
+            if (recipe == null) return NotFound();
+            return Ok(recipe);
+        }
+        catch (InvalidReferenceException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpDelete("{id}")]

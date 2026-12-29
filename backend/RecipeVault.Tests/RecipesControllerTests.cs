@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Moq;
 using RecipeVault.API.Controllers;
 using RecipeVault.Application.DTOs;
+using RecipeVault.Application.Exceptions;
 using RecipeVault.Application.Interfaces;
 using Xunit;
 
@@ -168,5 +169,27 @@ public class RecipesControllerTests
         var result = await _controller.LogCook(999);
 
         Assert.IsType<NotFoundResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task CreateRecipe_WhenTagInvalid_ShouldReturnBadRequest()
+    {
+        _mockService.Setup(s => s.CreateRecipeAsync(It.IsAny<CreateRecipeDto>()))
+            .ThrowsAsync(new InvalidReferenceException("invalid"));
+
+        var result = await _controller.CreateRecipe(new CreateRecipeDto());
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task UpdateRecipe_WhenTagInvalid_ShouldReturnBadRequest()
+    {
+        _mockService.Setup(s => s.UpdateRecipeAsync(1, 1, It.IsAny<UpdateRecipeDto>()))
+            .ThrowsAsync(new InvalidReferenceException("invalid"));
+
+        var result = await _controller.UpdateRecipe(1, new UpdateRecipeDto());
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
     }
 }

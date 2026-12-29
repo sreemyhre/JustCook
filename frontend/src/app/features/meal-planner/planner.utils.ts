@@ -1,6 +1,9 @@
 import { MealPlanDto } from '../../core/services/meal-plan.service';
 import { CalendarDay, CalendarWeek } from './planner.types';
 
+// Indexed by dayOfWeek (0=Mon … 6=Sun)
+export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 export function normalizeToMonday(date: Date): Date {
   const d = new Date(date);
   const day = (d.getDay() + 6) % 7; // JS 0=Sun → ISO 0=Mon

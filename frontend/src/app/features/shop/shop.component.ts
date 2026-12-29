@@ -16,9 +16,7 @@ import { MealPlanService, MealPlanDto } from '../../core/services/meal-plan.serv
 import { RecipeService } from '../../core/services/recipe.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RecipeDto } from '../../core/models/recipe.model';
-import { normalizeToMonday, toWeekKey } from '../meal-planner/planner.utils';
-
-const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+import { DAY_NAMES, normalizeToMonday, toWeekKey } from '../meal-planner/planner.utils';
 
 interface AggregatedIngredient {
   name: string;

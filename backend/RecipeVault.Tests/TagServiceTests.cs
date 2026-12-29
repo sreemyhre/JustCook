@@ -11,14 +11,16 @@ namespace RecipeVault.Tests;
 public class TagServiceTests
 {
     private readonly Mock<ITagRepository> _mockRepo;
+    private readonly Mock<IRecipeRepository> _mockRecipeRepo;
     private readonly Mock<IMapper> _mockMapper;
     private readonly TagService _service;
 
     public TagServiceTests()
     {
         _mockRepo = new Mock<ITagRepository>();
+        _mockRecipeRepo = new Mock<IRecipeRepository>();
         _mockMapper = new Mock<IMapper>();
-        _service = new TagService(_mockRepo.Object, _mockMapper.Object);
+        _service = new TagService(_mockRepo.Object, _mockRecipeRepo.Object, _mockMapper.Object);
     }
 
     [Fact]
@@ -148,9 +150,10 @@ public class TagServiceTests
     [Fact]
     public async Task AddTagToRecipeAsync_ShouldReturnRepoResult()
     {
+        SetupOwnership(ownsTag: true, ownsRecipe: true);
         _mockRepo.Setup(r => r.AddTagToRecipeAsync(1, 2)).ReturnsAsync(true);
 
-        var result = await _service.AddTagToRecipeAsync(1, 2);
+        var result = await _service.AddTagToRecipeAsync(1, 2, 1);
 
         Assert.True(result);
     }
@@ -158,9 +161,10 @@ public class TagServiceTests
     [Fact]
     public async Task RemoveTagFromRecipeAsync_ShouldReturnRepoResult()
     {
+        SetupOwnership(ownsTag: true, ownsRecipe: true);
         _mockRepo.Setup(r => r.RemoveTagFromRecipeAsync(1, 2)).ReturnsAsync(true);
 
-        var result = await _service.RemoveTagFromRecipeAsync(1, 2);
+        var result = await _service.RemoveTagFromRecipeAsync(1, 2, 1);
 
         Assert.True(result);
     }
@@ -177,5 +181,51 @@ public class TagServiceTests
         var result = await _service.GetRecipesByTagAsync(1, 1);
 
         Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public async Task AddTagToRecipeAsync_WhenAlreadyAssigned_ShouldReturnFalse()
+    {
+        SetupOwnership(ownsTag: true, ownsRecipe: true);
+        _mockRepo.Setup(r => r.AddTagToRecipeAsync(1, 2)).ReturnsAsync(false);
+
+        var result = await _service.AddTagToRecipeAsync(1, 2, 1);
+
+        Assert.False(result);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task AddTagToRecipeAsync_WhenTagOrRecipeNotOwned_ShouldReturnNullAndNotAdd(bool ownsTag, bool ownsRecipe)
+    {
+        SetupOwnership(ownsTag, ownsRecipe);
+
+        var result = await _service.AddTagToRecipeAsync(1, 2, 1);
+
+        Assert.Null(result);
+        _mockRepo.Verify(r => r.AddTagToRecipeAsync(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task RemoveTagFromRecipeAsync_WhenTagOrRecipeNotOwned_ShouldReturnFalseAndNotRemove(bool ownsTag, bool ownsRecipe)
+    {
+        SetupOwnership(ownsTag, ownsRecipe);
+
+        var result = await _service.RemoveTagFromRecipeAsync(1, 2, 1);
+
+        Assert.False(result);
+        _mockRepo.Verify(r => r.RemoveTagFromRecipeAsync(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+    }
+
+    // Recipe 1 and tag 2, as seen by user 1.
+    private void SetupOwnership(bool ownsTag, bool ownsRecipe)
+    {
+        _mockRepo.Setup(r => r.GetByIdAsync(2, 1)).ReturnsAsync(ownsTag ? new Tag { Id = 2, UserId = 1 } : null);
+        _mockRecipeRepo
+            .Setup(r => r.AllOwnedByUserAsync(It.Is<IEnumerable<int>>(ids => ids.Single() == 1), 1))
+            .ReturnsAsync(ownsRecipe);
     }
 }
