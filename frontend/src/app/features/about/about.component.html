@@ -28,64 +28,126 @@
   <div class="card about-card">
     <h2>The Project</h2>
     <p>
-      JustCook was built to solve a real household problem — to be specific, my own problem.
-      I approach development by starting with the problem, not the technology. For this project, I analyzed existing tools and identified a gap in how real households plan meals, which led to a rotation-first design. I built a lightweight recommendation engine using rule-based scoring to keep the system predictable and efficient, avoiding unnecessary complexity. On the frontend, I used RxJS for state management to keep data flow simple without introducing heavy frameworks. On the backend, I designed a relational model and scalable APIs with .NET and EF Core, including aggregation logic for features like grocery list generation. The system is structured using clean architecture principles, with cloud storage integrated for handling media efficiently without impacting database performance.
-    </p>    
+      JustCook is a full-stack meal planning application: an Angular 19 single-page app backed by an ASP.NET Core (.NET 10) Web API and PostgreSQL. It manages recipes, generates weekly meal plans with a rule-based rotation engine and builds a grocery list from the planned week.
+    </p>
+    <ul>
+      <li><strong>Architecture:</strong> Clean Architecture with separate Core, Application, Infrastructure and API projects. Services depend on repository interfaces, and AutoMapper maps entities to DTOs.</li>
+      <li><strong>Frontend:</strong> standalone components, Angular signals and RxJS, with a drag-and-drop monthly planner built on the Angular CDK.</li>
+      <li><strong>Data:</strong> a relational PostgreSQL model managed with Entity Framework Core configurations and code-first migrations.</li>
+      <li><strong>Authentication:</strong> Google sign-in through Firebase with reCAPTCHA v3. The API verifies the Firebase token, then issues its own JWT in an HttpOnly cookie.</li>
+      <li><strong>Testing:</strong> 90+ xUnit tests with Moq and the EF Core in-memory provider, covering services, controllers, the recipe repository and mappings.</li>
+      <li><strong>Deployment:</strong> a multi-stage Docker build packages the Angular app and the API into one container, which Railway redeploys on each push to main.</li>
+    </ul>
 
-    <h2>The Stack</h2>
+    <h2>Tech Stack</h2>
+    <p>Technologies I've worked with across my career, including this project.</p>
     <div class="stack-table">
+      <div class="stack-row">
+        <span class="stack-label">Languages</span>
+        <div class="stack-chips">
+          <span class="tag-chip">C#</span>
+          <span class="tag-chip">TypeScript</span>
+          <span class="tag-chip">JavaScript</span>
+          <span class="tag-chip">SQL</span>
+        </div>
+      </div>
       <div class="stack-row">
         <span class="stack-label">Frontend</span>
         <div class="stack-chips">
-          <span class="tag-chip">Angular (standalone components)</span>
-          <span class="tag-chip">TypeScript</span>
-          <span class="tag-chip">Angular Material</span>
+          <span class="tag-chip">Angular</span>
           <span class="tag-chip">RxJS</span>
+          <span class="tag-chip">HTML5</span>
+          <span class="tag-chip">CSS3</span>
         </div>
       </div>
       <div class="stack-row">
         <span class="stack-label">Backend</span>
         <div class="stack-chips">
-          <span class="tag-chip">.NET 8 Web API</span>
+          <span class="tag-chip">.NET Core</span>
+          <span class="tag-chip">.NET 8</span>
+          <span class="tag-chip">.NET 10</span>
+          <span class="tag-chip">ASP.NET Core Web API</span>
+          <span class="tag-chip">REST APIs</span>
           <span class="tag-chip">Entity Framework Core</span>
+          <span class="tag-chip">Dependency Injection</span>
         </div>
       </div>
       <div class="stack-row">
         <span class="stack-label">Database</span>
         <div class="stack-chips">
+          <span class="tag-chip">SQL Server</span>
           <span class="tag-chip">PostgreSQL</span>
+          <span class="tag-chip">T-SQL</span>
+          <span class="tag-chip">Stored Procedures</span>
+          <span class="tag-chip">Query Optimization</span>
+          <span class="tag-chip">Performance Tuning</span>
+        </div>
+      </div>
+      <div class="stack-row">
+        <span class="stack-label">Cloud &amp; DevOps</span>
+        <div class="stack-chips">
+          <span class="tag-chip">Azure DevOps</span>
+          <span class="tag-chip">Azure App Service</span>
+          <span class="tag-chip">Azure Application Insights</span>
+          <span class="tag-chip">Azure Data Factory</span>
+          <span class="tag-chip">Azure Key Vault</span>
+          <span class="tag-chip">GitHub Actions</span>
+          <span class="tag-chip">CI/CD Pipelines</span>
+          <span class="tag-chip">Docker</span>
+          <span class="tag-chip">Railway</span>
+          <span class="tag-chip">Git</span>
         </div>
       </div>
       <div class="stack-row">
         <span class="stack-label">Architecture</span>
         <div class="stack-chips">
-          <span class="tag-chip">RESTful APIs</span>
-          <span class="tag-chip">Layered architecture</span>
-          <span class="tag-chip">DTO-based design</span>
+          <span class="tag-chip">Clean Architecture</span>
+          <span class="tag-chip">Layered Architecture</span>
+          <span class="tag-chip">DTO-based Design</span>
+          <span class="tag-chip">SOLID Principles</span>
+          <span class="tag-chip">OOP</span>
+          <span class="tag-chip">Agile Scrum</span>
         </div>
       </div>
       <div class="stack-row">
-        <span class="stack-label">Auth</span>
+        <span class="stack-label">Security</span>
         <div class="stack-chips">
-          <span class="tag-chip">JWT-based authentication</span>
+          <span class="tag-chip">JWT Authentication</span>
+          <span class="tag-chip">OAuth2</span>
         </div>
       </div>
       <div class="stack-row">
-        <span class="stack-label">Cloud & DevOps</span>
+        <span class="stack-label">Testing</span>
         <div class="stack-chips">
-          <span class="tag-chip">Azure App Service</span>
-          <span class="tag-chip">Azure Blob Storage</span>
-          <span class="tag-chip">GitHub Actions (CI/CD)</span>
+          <span class="tag-chip">Unit Testing</span>
+          <span class="tag-chip">Moq</span>
+          <span class="tag-chip">Cucumber (BDD)</span>
         </div>
       </div>
-    </div>  
-    
+      <div class="stack-row">
+        <span class="stack-label">AI</span>
+        <div class="stack-chips">
+          <span class="tag-chip">Claude Code</span>
+          <span class="tag-chip">Codex</span>
+          <span class="tag-chip">GitHub Copilot</span>
+          <span class="tag-chip">Prompt Engineering</span>
+          <span class="tag-chip">Claude API (in progress)</span>
+        </div>
+      </div>
+    </div>
+
     <h2>About Me</h2>
     <p>
-      Full-stack developer with 8 years of experience building practical, problem-driven applications with clean architecture and simple, effective solutions.
-      After a career break in 2023, I built JustCook to demonstrate
-      that my skills remain current — and to show I think about <em>why</em> I'm building
-      something, not just <em>how</em>.
+      I'm a full-stack developer with 8+ years of experience building enterprise applications in fintech and healthcare. I use AI-assisted development tools, including Claude Code, Codex and GitHub Copilot, and I'm currently integrating the Claude API into JustCook.
+    <p>A few things I've worked on:</p>
+    <ul>
+      <li>Built Angular components and REST APIs for a mortgage platform used by 120+ financial institutions (Accenture)</li>
+      <li>Led a team of 2 developers on a sales compensation system for about 2,000 sales reps, and cut a key report's runtime by about 45 minutes (CenturyLink)</li>
+      <li>Developed CT scan analysis tools that help radiologists detect early signs of cancer (Siemens)</li>
+      <li>Created 10+ dashboards used by hospital directors and board members (Sunquest)</li>
+    </ul>
+    <p>
+      Looking for senior full-stack, backend or API roles. Based in Atlanta, open to relocation, hybrid or remote. US citizen, no sponsorship needed.
     </p>
   </div>
 </section>

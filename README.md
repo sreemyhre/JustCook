@@ -71,14 +71,14 @@ JustCook started as my own household problem: deciding what to cook every week, 
 ### Backend
 | Technology | Version | Purpose |
 |---|---|---|
-| ASP.NET Core Web API | 8.0 | REST API framework |
-| C# | 12 | Application language |
-| Entity Framework Core | 8.x | ORM / database access |
-| PostgreSQL (Npgsql) | 8.x | Relational database |
+| ASP.NET Core Web API | 10.0 | REST API framework |
+| C# | 14 | Application language |
+| Entity Framework Core | 10.x | ORM / database access |
+| PostgreSQL (Npgsql) | 10.x | Relational database |
 | FirebaseAdmin SDK | 3.5 | Server-side token verification |
-| JWT Bearer Auth | 8.0 | Stateless API security |
+| JWT Bearer Auth | 10.0 | Stateless API security |
 | AutoMapper | 12.x | DTO ↔ entity mapping |
-| Swagger / OpenAPI | 6.x | API documentation |
+| Swagger / OpenAPI | 10.x | API documentation |
 | xUnit + Moq | 2.x / 4.x | Unit testing |
 
 ### Infrastructure & Deployment
@@ -118,7 +118,7 @@ src/app/
 ## Local Development
 
 ### Prerequisites
-- .NET 8 SDK
+- .NET 10 SDK
 - Node.js 22+
 - PostgreSQL 15+
 - A Firebase project with Google sign-in enabled
