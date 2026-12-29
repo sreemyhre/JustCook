@@ -34,7 +34,7 @@ public class MealPlansController : ControllerBase
             var plan = await _mealPlanService.CreateMealPlanAsync(dto);
             return CreatedAtAction(nameof(GetMealPlan), new { id = plan.Id }, plan);
         }
-        catch (InvalidReferenceException ex)
+        catch (Exception ex) when (ex is InvalidReferenceException or DuplicateRecipeException)
         {
             return BadRequest(ex.Message);
         }
@@ -64,7 +64,7 @@ public class MealPlansController : ControllerBase
             if (plan == null) return NotFound();
             return Ok(plan);
         }
-        catch (InvalidReferenceException ex)
+        catch (Exception ex) when (ex is InvalidReferenceException or DuplicateRecipeException)
         {
             return BadRequest(ex.Message);
         }

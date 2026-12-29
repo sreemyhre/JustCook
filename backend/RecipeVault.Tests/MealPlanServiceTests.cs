@@ -384,4 +384,44 @@ public class MealPlanServiceTests
 
         Assert.Equal(1, mealPlan.UserId);
     }
+
+    [Fact]
+    public async Task CreateMealPlanAsync_WithRepeatedRecipe_ShouldThrowAndNotSave()
+    {
+        await Assert.ThrowsAsync<DuplicateRecipeException>(() => _service.CreateMealPlanAsync(RepeatedRecipeDto()));
+
+        _mockRepo.Verify(r => r.AddAsync(It.IsAny<MealPlan>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateMealPlanAsync_WithRepeatedRecipe_ShouldThrowAndChangeNothing()
+    {
+        var mealPlan = new MealPlan { Id = 1, UserId = 1, Items = new List<MealPlanItem> { new() { RecipeId = 10 } } };
+        _mockRepo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(mealPlan);
+
+        await Assert.ThrowsAsync<DuplicateRecipeException>(() => _service.UpdateMealPlanAsync(1, 1, RepeatedRecipeDto()));
+
+        Assert.Single(mealPlan.Items);
+        _mockRecipeRepo.Verify(r => r.UpdateAsync(It.IsAny<Recipe>()), Times.Never);
+        _mockRepo.Verify(r => r.UpdateAsync(It.IsAny<MealPlan>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateMealPlanAsync_WrongUserWithRepeatedRecipe_ShouldReturnNull()
+    {
+        _mockRepo.Setup(r => r.GetByIdAsync(1)).ReturnsAsync(new MealPlan { Id = 1, UserId = 2 });
+
+        Assert.Null(await _service.UpdateMealPlanAsync(1, 1, RepeatedRecipeDto()));
+    }
+
+    private static CreateMealPlanDto RepeatedRecipeDto() => new()
+    {
+        UserId = 1,
+        WeekStartDate = DateTime.Today,
+        Items =
+        {
+            new() { RecipeId = 5, DayOfWeek = DayOfWeekEnum.Monday },
+            new() { RecipeId = 5, DayOfWeek = DayOfWeekEnum.Thursday }
+        }
+    };
 }

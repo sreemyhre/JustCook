@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { Subject, switchMap } from 'rxjs';
@@ -12,7 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { RecipeDto } from '../../../core/models/recipe.model';
 
 import { DropEvent } from '../planner.types';
-import { buildWeeksForMonth, isFutureWeek, normalizeToMonday, startOfMonth, toWeekKey } from '../planner.utils';
+import { DAY_NAMES, buildWeeksForMonth, isFutureWeek, normalizeToMonday, startOfMonth, toWeekKey } from '../planner.utils';
 import { RecipeSidebarComponent } from '../recipe-sidebar/recipe-sidebar.component';
 import { PlannerCalendarComponent } from '../planner-calendar/planner-calendar.component';
 
@@ -121,6 +122,12 @@ export class GeneratePlanComponent implements OnInit {
     const { week, dayOfWeek, recipe } = event;
     if (!week.isFuture) return;
 
+    const planned = week.planItems.find(i => i.recipeId === recipe.id && i.dayOfWeek !== dayOfWeek);
+    if (planned) {
+      this.toast.error(`${recipe.name} is already planned for ${DAY_NAMES[planned.dayOfWeek]} this week.`);
+      return;
+    }
+
     this.savingDay.set(`${week.weekKey}-${dayOfWeek}`);
 
     const updatedItems = [
@@ -146,9 +153,10 @@ export class GeneratePlanComponent implements OnInit {
         this.toast.success(`${recipe.name} saved!`);
         this.loadPlans();
       },
-      error: () => {
+      error: (err: HttpErrorResponse) => {
         this.savingDay.set(null);
-        this.toast.error('Failed to save. Please try again.');
+        const reason = err.status === 400 && typeof err.error === 'string' ? err.error : null;
+        this.toast.error(reason ?? 'Failed to save. Please try again.');
       }
     });
   }

@@ -23,6 +23,7 @@ public class MealPlanService : IMealPlanService
 
     public async Task<MealPlanDto> CreateMealPlanAsync(CreateMealPlanDto dto)
     {
+        EnsureNoRepeatedRecipes(dto.Items);
         await EnsureRecipesOwnedAsync(dto.Items.Select(i => i.RecipeId), dto.UserId);
 
         var mealPlan = _mapper.Map<MealPlan>(dto);
@@ -48,6 +49,8 @@ public class MealPlanService : IMealPlanService
     {
         var mealPlan = await _mealPlanRepository.GetByIdAsync(id);
         if (mealPlan == null || mealPlan.UserId != userId) return null;
+
+        EnsureNoRepeatedRecipes(dto.Items);
 
         var oldRecipeIds = mealPlan.Items.Select(i => i.RecipeId).ToHashSet();
         var newItemMap = dto.Items.ToDictionary(i => i.RecipeId, i => i.DayOfWeek);
@@ -204,6 +207,12 @@ public class MealPlanService : IMealPlanService
             WeekStartDate = dto.WeekStartDate,
             Items = items
         };
+    }
+
+    private static void EnsureNoRepeatedRecipes(List<CreateMealPlanItemDto> items)
+    {
+        if (items.DistinctBy(i => i.RecipeId).Count() != items.Count)
+            throw new DuplicateRecipeException();
     }
 
     private async Task EnsureRecipesOwnedAsync(IEnumerable<int> recipeIds, int userId)

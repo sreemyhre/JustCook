@@ -189,4 +189,28 @@ public class MealPlansControllerTests
 
         Assert.IsType<BadRequestObjectResult>(result.Result);
     }
+
+    [Fact]
+    public async Task CreateMealPlan_WhenRecipeRepeated_ShouldReturnBadRequestWithMessage()
+    {
+        _mockService.Setup(s => s.CreateMealPlanAsync(It.IsAny<CreateMealPlanDto>()))
+            .ThrowsAsync(new DuplicateRecipeException());
+
+        var result = await _controller.CreateMealPlan(new CreateMealPlanDto());
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Equal("A recipe can only be planned once per week.", badRequest.Value);
+    }
+
+    [Fact]
+    public async Task UpdateMealPlan_WhenRecipeRepeated_ShouldReturnBadRequestWithMessage()
+    {
+        _mockService.Setup(s => s.UpdateMealPlanAsync(1, 1, It.IsAny<CreateMealPlanDto>()))
+            .ThrowsAsync(new DuplicateRecipeException());
+
+        var result = await _controller.UpdateMealPlan(1, new CreateMealPlanDto());
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Equal("A recipe can only be planned once per week.", badRequest.Value);
+    }
 }
