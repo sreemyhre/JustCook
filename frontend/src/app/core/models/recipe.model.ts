@@ -31,6 +31,17 @@ export interface CreateRecipeDto {
   tagIds: number[];
 }
 
+/** Recipe fields read from pasted text by AI. Not saved until the user submits the form. */
+export interface ParsedRecipeDto {
+  name: string;
+  description: string | null;
+  servingSize: number;
+  prepTimeMinutes: number;
+  cookTimeMinutes: number;
+  instructions: string | null;
+  ingredients: { name: string; quantity: number; unit: string | null; isStaple: boolean }[];
+}
+
 export interface UpdateRecipeDto {
   name: string;
   description: string;

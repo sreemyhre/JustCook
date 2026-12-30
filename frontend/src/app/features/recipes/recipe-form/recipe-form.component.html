@@ -3,6 +3,36 @@
 
   <form [formGroup]="form" (ngSubmit)="save()" class="card form-card">
 
+    <!-- AI Import -->
+    @if (!isEditMode()) {
+      <section class="form-section">
+        <h3 class="section-title">Import with AI (optional)</h3>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
+          <mat-label>Paste a recipe</mat-label>
+          <textarea matInput [formControl]="importText" rows="4"></textarea>
+          <mat-hint>Your text is sent to Claude, an AI service. Don't include personal details.</mat-hint>
+          @if (importText.hasError('maxlength')) {
+            <mat-error>Keep the text under {{ maxImportLength | number }} characters</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="import-actions">
+          <button mat-stroked-button type="button" (click)="importRecipe()"
+                  [disabled]="importing() || !importText.value.trim() || importText.invalid">
+            <mat-icon>auto_awesome</mat-icon> {{ importing() ? 'Reading recipe…' : 'Fill form' }}
+          </button>
+          <span class="import-note" role="status">
+            @if (imported()) {
+              Form filled. Check servings and any 0 amounts before saving.
+            } @else {
+              Replaces the details and ingredients below.
+            }
+          </span>
+        </div>
+      </section>
+    }
+
     <!-- Basic Info -->
     <section class="form-section">
       <h3 class="section-title">Basic Info</h3>
@@ -60,7 +90,7 @@
       <h3 class="section-title">Ingredients</h3>
 
       <div formArrayName="ingredients">
-        @for (ctrl of ingredients.controls; track $index) {
+        @for (ctrl of ingredients.controls; track ctrl) {
           <div [formGroupName]="$index" class="ingredient-row">
             <mat-form-field appearance="outline" class="ing-name">
               <mat-label>Name</mat-label>
