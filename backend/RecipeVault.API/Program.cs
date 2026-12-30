@@ -1,9 +1,14 @@
+using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
+using Anthropic;
 using FirebaseAdmin;
 using Google.Apis.Auth.OAuth2;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using RecipeVault.API.Controllers;
 using RecipeVault.API.Middleware;
 using RecipeVault.Application.Interfaces;
 using RecipeVault.Application.Mappings;
@@ -115,6 +120,45 @@ builder.Services.AddScoped<SeedDataService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 
+// ── AI recipe import (Claude) ──────────────────────────────────────────────
+// Key comes from Anthropic:ApiKey, or the ANTHROPIC_API_KEY environment variable when that is empty.
+// Retries are off so one click never pays for more than one call.
+var anthropicKey = builder.Configuration["Anthropic:ApiKey"];
+builder.Services.AddSingleton<IAnthropicClient>(_ => string.IsNullOrWhiteSpace(anthropicKey)
+    ? new AnthropicClient { MaxRetries = 0, Timeout = TimeSpan.FromSeconds(60) }
+    : new AnthropicClient { ApiKey = anthropicKey, MaxRetries = 0, Timeout = TimeSpan.FromSeconds(60) });
+builder.Services.AddScoped<IRecipeParserService, ClaudeRecipeParserService>();
+
+// Counts are in memory, so they reset on redeploy. The per-user limit is checked first
+// so a blocked user can't use up the allowance everyone shares.
+var importsPerUserPerHour = builder.Configuration.GetValue("Anthropic:ImportsPerUserPerHour", 10);
+var importsPerDay = builder.Configuration.GetValue("Anthropic:ImportsPerDay", 50);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+        LimitAiRequests(GetUserKey, importsPerUserPerHour, TimeSpan.FromHours(1)),
+        LimitAiRequests(_ => "all-users", importsPerDay, TimeSpan.FromDays(1)));
+});
+
+static string GetUserKey(HttpContext context) =>
+    context.User.FindFirst("sub")?.Value
+    ?? context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+    ?? "anonymous";
+
+// Matches the controller, not the URL: a URL check would also count requests that never pass login
+// (such as GET /api/ai/parse-recipe), letting anyone use up the shared allowance.
+static bool IsAiAction(HttpContext context) =>
+    context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerTypeInfo == typeof(AiController);
+
+static PartitionedRateLimiter<HttpContext> LimitAiRequests(
+    Func<HttpContext, string> getKey, int limit, TimeSpan window) =>
+    PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        IsAiAction(context)
+            ? RateLimitPartition.GetFixedWindowLimiter(getKey(context),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = window })
+            : RateLimitPartition.GetNoLimiter("not-ai"));
+
 // ── Build ──────────────────────────────────────────────────────────────────
 var app = builder.Build();
 
@@ -129,6 +173,7 @@ app.UseCors("AllowAngular");
 app.UseMiddleware<CookieJwtMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
