@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { RecipeDto, CreateRecipeDto, UpdateRecipeDto } from '../models/recipe.model';
+import { RecipeDto, CreateRecipeDto, ParsedRecipeDto, UpdateRecipeDto } from '../models/recipe.model';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeService {
@@ -49,6 +49,10 @@ export class RecipeService {
     return this.http.get<RecipeDto[]>(`${this.base}/rotation-suggestions`, {
       params: new HttpParams().set('count', count)
     });
+  }
+
+  parseFromText(text: string): Observable<ParsedRecipeDto> {
+    return this.http.post<ParsedRecipeDto>(`${environment.apiUrl}/ai/parse-recipe`, { text });
   }
 
   private clearCache(): void {

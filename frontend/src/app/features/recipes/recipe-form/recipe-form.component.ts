@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   ReactiveFormsModule, FormBuilder, FormGroup, FormArray, Validators, AbstractControl
@@ -18,7 +19,7 @@ import { TagService } from '../../../core/services/tag.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { TagDto } from '../../../core/models/tag.model';
-import { UpdateRecipeDto } from '../../../core/models/recipe.model';
+import { ParsedRecipeDto, UpdateRecipeDto } from '../../../core/models/recipe.model';
 
 @Component({
   selector: 'app-recipe-form',
@@ -53,6 +54,11 @@ export class RecipeFormComponent implements OnInit {
   recipeId = signal<number | null>(null);
   allTags = signal<TagDto[]>([]);
   saving = signal(false);
+
+  readonly maxImportLength = 10_000;
+  importText = this.fb.nonNullable.control('', Validators.maxLength(this.maxImportLength));
+  importing = signal(false);
+  imported = signal(false);
 
   form: FormGroup = this.fb.group({
     name: ['', Validators.required],
@@ -125,6 +131,27 @@ export class RecipeFormComponent implements OnInit {
     return ctrl as FormGroup;
   }
 
+  importRecipe(): void {
+    const text = this.importText.value.trim();
+    if (!text || this.importText.invalid || this.importing()) return;
+    this.importing.set(true);
+    this.imported.set(false);
+
+    this.recipeService.parseFromText(text)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: recipe => {
+          this.fillForm(recipe);
+          this.importing.set(false);
+          this.imported.set(true);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.importing.set(false);
+          this.toast.error(this.importErrorMessage(err.status));
+        }
+      });
+  }
+
   save(): void {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     this.saving.set(true);
@@ -148,6 +175,29 @@ export class RecipeFormComponent implements OnInit {
 
   cancel(): void {
     this.router.navigate(['/app/recipes']);
+  }
+
+  private fillForm(recipe: ParsedRecipeDto): void {
+    this.form.patchValue({
+      name: recipe.name,
+      description: recipe.description ?? '',
+      servingSize: recipe.servingSize,
+      prepTimeMinutes: recipe.prepTimeMinutes,
+      cookTimeMinutes: recipe.cookTimeMinutes,
+      instructions: recipe.instructions ?? ''
+    });
+    this.ingredients.clear();
+    recipe.ingredients.forEach(ing =>
+      this.ingredients.push(this.createIngredientGroup(ing.name, ing.quantity, ing.unit ?? '', ing.isStaple))
+    );
+  }
+
+  private importErrorMessage(status: number): string {
+    switch (status) {
+      case 422: return 'No recipe found in that text. Include the ingredients and try again.';
+      case 429: return 'Import limit reached. Try again later, or enter the recipe below.';
+      default: return 'Import is unavailable right now. You can still enter the recipe below.';
+    }
   }
 
   private buildPayload(): UpdateRecipeDto {

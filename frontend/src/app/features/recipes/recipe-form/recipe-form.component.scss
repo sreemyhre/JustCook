@@ -20,6 +20,18 @@
   margin-bottom: 4px;
 }
 
+.import-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.import-note {
+  font-size: 0.875rem;
+}
+
 .inline-fields {
   display: flex;
   gap: 16px;

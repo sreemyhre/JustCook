@@ -27,6 +27,16 @@ JustCook started as my own household problem: deciding what to cook every week, 
 - Track cooking history: cook count and last cooked date per recipe
 - Filter and search recipes by tags
 
+### AI Recipe Import
+- Paste a recipe from anywhere and **Claude** fills in the form: name, times, servings, steps and ingredients
+- Nothing is saved until the user reviews the result and clicks Save
+- Built to be safe and low-cost:
+  - **Structured output** maps the reply to a typed C# DTO, which is then checked against form and database limits
+  - Pasted text is treated as data, so instructions hidden in it are ignored
+  - The API key stays on the server, and only signed-in users can import
+  - Input and output caps, no automatic retries, and limits of 10 imports per user per hour and 50 per day overall
+  - Each import costs a fraction of a cent on Claude Haiku
+
 ### Intelligent Meal Planning
 - Generate weekly meal plans automatically using a **rotation-aware scoring algorithm**
 - Scoring considers:
@@ -78,6 +88,7 @@ JustCook started as my own household problem: deciding what to cook every week, 
 | FirebaseAdmin SDK | 3.5 | Server-side token verification |
 | JWT Bearer Auth | 10.0 | Stateless API security |
 | AutoMapper | 12.x | DTO ↔ entity mapping |
+| Anthropic C# SDK (Claude Haiku 5.5) | 13.x | AI recipe import |
 | Swagger / OpenAPI | 10.x | API documentation |
 | xUnit + Moq | 2.x / 4.x | Unit testing |
 
@@ -98,7 +109,7 @@ The backend follows **Clean Architecture** with strict layer separation. (The ba
 ```
 RecipeVault.Core            → Domain entities & repository interfaces (no dependencies)
 RecipeVault.Application     → Business logic, services, DTOs
-RecipeVault.Infrastructure  → EF Core, PostgreSQL, Firebase integration
+RecipeVault.Infrastructure  → EF Core, PostgreSQL, Firebase and Claude integration
 RecipeVault.API             → ASP.NET Core controllers, DI composition root
 RecipeVault.Tests           → xUnit unit tests for services, controllers and repositories
 ```
@@ -135,6 +146,9 @@ Keep secrets out of source control. For local development, set these in `backend
 | `RecaptchaV3:SecretKey` | reCAPTCHA v3 secret key |
 | `Firebase:ProjectId` | Firebase project ID |
 | `Firebase:ServiceAccountPath` | Path to the Firebase service account JSON |
+| `Anthropic:ApiKey` | Claude API key for recipe import (or set the `ANTHROPIC_API_KEY` environment variable). Without it, only recipe import is unavailable |
+
+The AI model and import limits are set in the `Anthropic` section of `appsettings.json`.
 
 The frontend reads its Firebase web config and reCAPTCHA site key from `frontend/src/environments/`.
 
